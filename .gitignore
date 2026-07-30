@@ -1,0 +1,9 @@
+.vs/
+**/.vs/
+bin/
+obj/
+backend/
+**/bin/
+**/obj/
+node_modules/
+.env
