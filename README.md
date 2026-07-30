@@ -224,19 +224,75 @@ MediCare-Pro
 
 # 📸 Screenshots
 
-> Screenshots will be added after deployment.
+## Login
 
-- Login
-- Dashboard
-- Departments
-- Doctors
-- Patients
-- Appointments
-- Medicines
-- Medical Records
-- Billing
-- Documents
-- Swagger API
+![Login](Screenshots/01-Login.png)
+
+---
+
+## Dashboard
+
+![Dashboard](Screenshots/02-Dashboard.png)
+
+---
+
+## Departments
+
+![Departments](Screenshots/03-Departments.png)
+
+---
+
+## Doctors
+
+![Doctors](Screenshots/04-Doctors.png)
+
+---
+
+## Patients
+
+![Patients](Screenshots/05-Patients.png)
+
+---
+
+## Appointments
+
+![Appointments](Screenshots/06-Appointments.png)
+
+---
+
+## Medicines
+
+![Medicines](Screenshots/07-Medicines.png)
+
+---
+
+## Medical Records
+
+![Medical Records](Screenshots/08-MedicalRecords.png)
+
+---
+
+## Billing
+
+![Billing](Screenshots/09-Billing.png)
+
+---
+
+## Documents
+
+![Documents](Screenshots/10-Documents.png)
+
+---
+
+## Swagger API
+
+![Swagger](Screenshots/11-Swagger.png)
+
+---
+
+## Database
+
+![Database](Screenshots/12-Database.png)
 
 ---
 
