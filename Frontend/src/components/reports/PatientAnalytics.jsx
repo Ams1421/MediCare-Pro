@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+
 import {
   ResponsiveContainer,
   BarChart,
@@ -6,53 +8,132 @@ import {
   YAxis,
   Tooltip,
   CartesianGrid,
+  Cell,
 } from "recharts";
 
-const data = [
-  { month: "Jan", patients: 80 },
-  { month: "Feb", patients: 95 },
-  { month: "Mar", patients: 120 },
-  { month: "Apr", patients: 110 },
-  { month: "May", patients: 140 },
-  { month: "Jun", patients: 160 },
-  { month: "Jul", patients: 185 },
-  { month: "Aug", patients: 210 },
-];
+export default function PatientAnalytics({ patients = [] }) {
+  const data = useMemo(() => {
+    const genderCounts = {};
 
-export default function PatientAnalytics() {
+    patients.forEach((patient) => {
+      const gender =
+        patient.gender ||
+        patient.sex ||
+        "Not Specified";
+
+      const normalizedGender =
+        String(gender).trim();
+
+      if (!genderCounts[normalizedGender]) {
+        genderCounts[normalizedGender] = 0;
+      }
+
+      genderCounts[normalizedGender] += 1;
+    });
+
+    return Object.entries(genderCounts)
+      .map(([name, value]) => ({
+        name,
+        value,
+      }))
+      .sort((a, b) => b.value - a.value);
+  }, [patients]);
+
+  const totalPatients = patients.length;
+
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="h-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      {/* Header */}
+      <div className="mb-4 flex items-start justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-slate-800">
+            Patient Analytics
+          </h2>
 
-      <h2 className="text-lg font-bold text-slate-800">
-        Patient Analytics
-      </h2>
+          <p className="text-sm text-slate-500">
+            Patient distribution by gender
+          </p>
+        </div>
 
-      <p className="text-sm text-slate-500 mb-6">
-        Monthly patient registrations
-      </p>
+        <div className="rounded-xl bg-blue-50 px-4 py-2 text-right">
+          <p className="text-xs text-slate-500">
+            Total Patients
+          </p>
 
-      <ResponsiveContainer width="100%" height={300}>
+          <p className="text-lg font-bold text-blue-600">
+            {totalPatients}
+          </p>
+        </div>
+      </div>
 
-        <BarChart data={data}>
+      {patients.length === 0 ? (
+        <div className="flex h-[280px] items-center justify-center text-sm text-slate-500">
+          No patient data available.
+        </div>
+      ) : (
+        <ResponsiveContainer width="100%" height={280}>
+          <BarChart
+            data={data}
+            margin={{
+              top: 10,
+              right: 20,
+              left: 0,
+              bottom: 10,
+            }}
+          >
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="#e5e7eb"
+            />
 
-          <CartesianGrid strokeDasharray="3 3" />
+            <XAxis
+              dataKey="name"
+              tick={{
+                fill: "#64748b",
+                fontSize: 12,
+              }}
+            />
 
-          <XAxis dataKey="month" />
+            <YAxis
+              allowDecimals={false}
+              tick={{
+                fill: "#64748b",
+                fontSize: 12,
+              }}
+            />
 
-          <YAxis />
+            <Tooltip
+              cursor={{
+                fill: "#f8fafc",
+              }}
+              formatter={(value) => [
+                value,
+                "Patients",
+              ]}
+            />
 
-          <Tooltip />
-
-          <Bar
-            dataKey="patients"
-            radius={[8, 8, 0, 0]}
-            fill="#10b981"
-          />
-
-        </BarChart>
-
-      </ResponsiveContainer>
-
+            <Bar
+              dataKey="value"
+              name="Patients"
+              radius={[8, 8, 0, 0]}
+              barSize={55}
+            >
+              {data.map((entry, index) => (
+                <Cell
+                  key={`cell-${index}`}
+                  fill={
+                    index === 0
+                      ? "#2563eb"
+                      : index === 1
+                        ? "#10b981"
+                        : "#8b5cf6"
+                  }
+                />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      )}
     </div>
   );
 }

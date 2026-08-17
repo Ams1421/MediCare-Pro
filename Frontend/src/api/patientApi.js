@@ -1,34 +1,34 @@
 import api from "./axios";
 
 export const patientApi = {
-  // Get all patients
-  getAll: () => api.get("/Patients"),
+  // GET: api/Patient
+  getAll: () => api.get("/Patient"),
 
-  // Get patient by ID
-  getById: (id) => api.get(`/Patients/${id}`),
+  // GET: api/Patient/{id}
+  getById: (id) => api.get(`/Patient/${id}`),
 
-  // Create patient
-  create: (data) => api.post("/Patients", data),
+  // POST: api/Patient
+  create: (data) => api.post("/Patient", data),
 
-  // Update patient
+  // PUT: api/Patient/{id}
   update: (id, data) =>
-    api.put(`/Patients/${id}`, data),
+    api.put(`/Patient/${id}`, data),
 
-  // Delete patient
+  // DELETE: api/Patient/{id}
   delete: (id) =>
-    api.delete(`/Patients/${id}`),
+    api.delete(`/Patient/${id}`),
 
-  // Search patients (Frontend filtering for now)
+  // Search
   search: (searchTerm) =>
-    api.get("/Patients", {
+    api.get("/Patient", {
       params: {
         search: searchTerm,
       },
     }),
 
-  // Pagination (Use when backend supports it)
+  // Pagination
   getPaged: (page = 1, pageSize = 10) =>
-    api.get("/Patients", {
+    api.get("/Patient", {
       params: {
         page,
         pageSize,

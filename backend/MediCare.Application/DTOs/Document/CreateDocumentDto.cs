@@ -1,0 +1,12 @@
+namespace MediCare.Application.DTOs.Document;
+
+public sealed class CreateDocumentDto
+{
+    public Guid PatientId { get; set; }
+
+    public string FileName { get; set; } = string.Empty;
+
+    public string FileType { get; set; } = string.Empty;
+
+    public string FilePath { get; set; } = string.Empty;
+}

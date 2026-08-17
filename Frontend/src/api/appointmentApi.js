@@ -1,26 +1,30 @@
 import api from "./axios";
 
-export const appointmentApi = {
-  // Get all appointments
-  getAll: () => api.get("/Appointments"),
+const appointmentApi = {
+  getAll: async () => {
+    const response = await api.get("/Appointment");
+    return response.data;
+  },
 
-  // Get paginated appointments
-  getPaged: (params) =>
-    api.get("/Appointments/paged", {
-      params,
-    }),
+  getById: async (id) => {
+    const response = await api.get(`/Appointment/${id}`);
+    return response.data;
+  },
 
-  // Get appointment by Id
-  getById: (id) => api.get(`/Appointments/${id}`),
+  create: async (data) => {
+    const response = await api.post("/Appointment", data);
+    return response.data;
+  },
 
-  // Create new appointment
-  create: (data) => api.post("/Appointments", data),
+  update: async (id, data) => {
+    const response = await api.put(`/Appointment/${id}`, data);
+    return response.data;
+  },
 
-  // Update appointment
-  update: (id, data) =>
-    api.put(`/Appointments/${id}`, data),
-
-  // Delete appointment
-  delete: (id) =>
-    api.delete(`/Appointments/${id}`),
+  delete: async (id) => {
+    const response = await api.delete(`/Appointment/${id}`);
+    return response.data;
+  },
 };
+
+export default appointmentApi;

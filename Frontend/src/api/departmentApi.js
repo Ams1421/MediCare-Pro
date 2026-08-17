@@ -1,10 +1,10 @@
 import api from "./axios";
 
 export const departmentApi = {
-  getAll: () => api.get("/Departments"),
+  getAll: () => api.get("/Department"),
 
   getPaged: (page = 1, pageSize = 10, search = "") =>
-    api.get("/Departments/paged", {
+    api.get("/Department/paged", {
       params: {
         pageNumber: page,
         pageSize,
@@ -12,12 +12,14 @@ export const departmentApi = {
       },
     }),
 
-  getById: (id) => api.get(`/Departments/${id}`),
+  getById: (id) => api.get(`/Department/${id}`),
 
-  create: (department) => api.post("/Departments", department),
+  create: (department) =>
+    api.post("/Department", department),
 
   update: (id, department) =>
-    api.put(`/Departments/${id}`, department),
+    api.put(`/Department/${id}`, department),
 
-  delete: (id) => api.delete(`/Departments/${id}`),
+  delete: (id) =>
+    api.delete(`/Department/${id}`),
 };

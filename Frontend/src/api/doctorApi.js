@@ -1,22 +1,26 @@
 import api from "./axios";
 
 export const doctorApi = {
-  getAll: () => api.get("/Doctors"),
+  // Get all doctors
+  getAll: () => api.get("/Doctor"),
 
-  getPaged: (page = 1, pageSize = 10, search = "") =>
-    api.get("/Doctors/paged", {
+  // Get doctor by ID
+  getById: (id) => api.get(`/Doctor/${id}`),
+
+  // Create doctor
+  create: (data) => api.post("/Doctor", data),
+
+  // Update doctor
+  update: (id, data) => api.put(`/Doctor/${id}`, data),
+
+  // Delete doctor
+  delete: (id) => api.delete(`/Doctor/${id}`),
+
+  // Search doctors
+  search: (searchTerm) =>
+    api.get("/Doctor", {
       params: {
-        pageNumber: page,
-        pageSize,
-        search,
+        search: searchTerm,
       },
     }),
-
-  getById: (id) => api.get(`/Doctors/${id}`),
-
-  create: (doctor) => api.post("/Doctors", doctor),
-
-  update: (id, doctor) => api.put(`/Doctors/${id}`, doctor),
-
-  delete: (id) => api.delete(`/Doctors/${id}`),
 };

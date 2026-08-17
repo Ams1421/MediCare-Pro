@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiChevronDown, FiLogOut } from "react-icons/fi";
+import {
+  FiChevronDown,
+  FiLogOut,
+} from "react-icons/fi";
 
 import useAuth from "../../hooks/useAuth";
 
@@ -12,40 +15,74 @@ export default function UserProfile() {
   const { logout } = useAuth();
 
   const handleLogout = () => {
+    setOpen(false);
+
     logout();
+
     navigate("/login");
   };
 
   return (
-    <div className="relative">
+    <div className="relative mt-auto border-t border-slate-100 pt-4">
+      {/* =====================================================
+          PROFILE BUTTON
+          ===================================================== */}
+
       <button
-        onClick={() => setOpen(!open)}
-        className="flex items-center gap-3 rounded-xl bg-white px-4 py-2 shadow-sm transition hover:bg-slate-50"
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        className="flex w-full items-center gap-3 rounded-xl bg-white px-3 py-3 shadow-sm transition-all hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-blue-50"
       >
+        {/* Avatar */}
         <img
           src="https://i.pravatar.cc/40"
-          alt="User"
-          className="h-10 w-10 rounded-full"
+          alt="Admin profile"
+          className="h-10 w-10 shrink-0 rounded-full object-cover"
         />
 
-        <div className="text-left">
-          <p className="font-semibold">Admin</p>
-          <p className="text-xs text-slate-500">
+        {/* User Information */}
+        <div className="min-w-0 flex-1 text-left">
+          <p className="truncate font-semibold text-slate-800">
+            Admin
+          </p>
+
+          <p className="truncate text-xs text-slate-500">
             Administrator
           </p>
         </div>
 
-        <FiChevronDown />
+        {/* Arrow */}
+        <FiChevronDown
+          size={18}
+          className={`shrink-0 text-slate-500 transition-transform duration-200 ${
+            open ? "rotate-180" : ""
+          }`}
+        />
       </button>
 
+      {/* =====================================================
+          DROPDOWN
+          ===================================================== */}
+
       {open && (
-        <div className="absolute right-0 mt-2 w-48 rounded-xl border bg-white shadow-lg">
+        <div
+          role="menu"
+          className="mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg"
+        >
           <button
+            type="button"
+            role="menuitem"
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-red-600 transition hover:bg-red-50"
+            className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50 focus:bg-red-50 focus:outline-none"
           >
-            <FiLogOut />
-            Logout
+            <FiLogOut
+              size={17}
+              className="shrink-0"
+            />
+
+            <span>Logout</span>
           </button>
         </div>
       )}

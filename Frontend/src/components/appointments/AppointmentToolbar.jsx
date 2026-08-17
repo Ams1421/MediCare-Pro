@@ -1,27 +1,37 @@
-import { Plus } from "lucide-react";
-
-import Button from "../common/Button";
-import SearchBar from "../common/SearchBar";
+import { FiPlus, FiSearch } from "react-icons/fi";
 
 export default function AppointmentToolbar({
-  onAdd,
   search,
   setSearch,
+  onCreate,
 }) {
   return (
-    <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex-1">
-        <SearchBar
-          placeholder="Search by patient, doctor, reason or status..."
+    <div className="mt-6 mb-6 flex flex-col gap-4 rounded-3xl border border-slate-100 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      {/* Search */}
+      <div className="relative w-full sm:max-w-md">
+        <FiSearch
+          className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+          size={18}
+        />
+
+        <input
+          type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search patient, doctor, reason..."
+          className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-3 pl-11 pr-4 text-sm text-slate-800 placeholder-slate-400 transition-all focus:border-blue-600 focus:bg-white focus:outline-none"
         />
       </div>
 
-      <Button onClick={onAdd}>
-        <Plus size={18} className="mr-2" />
-        Schedule Appointment
-      </Button>
+      {/* New Appointment */}
+      <button
+        type="button"
+        onClick={onCreate}
+        className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-500/20 transition-all hover:from-blue-700 hover:to-indigo-700"
+      >
+        <FiPlus size={18} />
+        New Appointment
+      </button>
     </div>
   );
 }

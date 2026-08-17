@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import MainLayout from "../../components/layout/MainLayout";
 import PageHeader from "../../components/common/PageHeader";
 import StatCard from "../../components/ui/StatCard";
 
-import DashboardHeader from "../../components/dashboard/DashboardHeader";
 import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
 import RecentPatients from "../../components/dashboard/RecentPatients";
 import ActivityFeed from "../../components/dashboard/ActivityFeed";
@@ -21,8 +20,30 @@ import {
 
 import { patientApi } from "../../api/patientApi";
 import { doctorApi } from "../../api/doctorApi";
-import { appointmentApi } from "../../api/appointmentApi";
+import appointmentApi from "../../api/appointmentApi";
 import { billingApi } from "../../api/billingApi";
+
+function extractData(response) {
+  const data = response?.data;
+
+  if (Array.isArray(data)) {
+    return data;
+  }
+
+  if (Array.isArray(data?.data)) {
+    return data.data;
+  }
+
+  if (Array.isArray(data?.items)) {
+    return data.items;
+  }
+
+  if (Array.isArray(data?.result)) {
+    return data.result;
+  }
+
+  return [];
+}
 
 export default function Dashboard() {
   const [patients, setPatients] = useState([]);
@@ -33,87 +54,70 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchDashboardData = async () => {
-    try {
-      setLoading(true);
-      setError("");
+  const fetchDashboardData = useCallback(async () => {
+    setLoading(true);
+    setError("");
 
-      const results = await Promise.allSettled([
-        patientApi.getAll(),
-        doctorApi.getAll(),
-        appointmentApi.getAll(),
-        billingApi.getAll(),
-      ]);
+    const results = await Promise.allSettled([
+      patientApi.getAll(),
+      doctorApi.getAll(),
+      appointmentApi.getAll(),
+      billingApi.getAll(),
+    ]);
 
-      const [
-        patientsResult,
-        doctorsResult,
-        appointmentsResult,
-        billsResult,
-      ] = results;
+    const [
+      patientsResult,
+      doctorsResult,
+      appointmentsResult,
+      billsResult,
+    ] = results;
 
-      if (patientsResult.status === "fulfilled") {
-        const responseData = patientsResult.value.data;
-
-        setPatients(
-          Array.isArray(responseData)
-            ? responseData
-            : responseData?.data ?? [],
-        );
-      }
-
-      if (doctorsResult.status === "fulfilled") {
-        const responseData = doctorsResult.value.data;
-
-        setDoctors(
-          Array.isArray(responseData)
-            ? responseData
-            : responseData?.data ?? [],
-        );
-      }
-
-      if (appointmentsResult.status === "fulfilled") {
-        const responseData = appointmentsResult.value.data;
-
-        setAppointments(
-          Array.isArray(responseData)
-            ? responseData
-            : responseData?.data ?? [],
-        );
-      }
-
-      if (billsResult.status === "fulfilled") {
-        const responseData = billsResult.value.data;
-
-        setBills(
-          Array.isArray(responseData)
-            ? responseData
-            : responseData?.data ?? [],
-        );
-      }
-
-      const failedRequests = results.filter(
-        (result) => result.status === "rejected",
-      );
-
-      if (failedRequests.length === results.length) {
-        setError("Unable to load dashboard data.");
-      } else if (failedRequests.length > 0) {
-        setError(
-          "Some dashboard data could not be loaded.",
-        );
-      }
-    } catch (err) {
-      console.error("Dashboard loading error:", err);
-      setError("Unable to load dashboard data.");
-    } finally {
-      setLoading(false);
+    if (patientsResult.status === "fulfilled") {
+      setPatients(extractData(patientsResult.value));
     }
-  };
+
+    if (doctorsResult.status === "fulfilled") {
+      setDoctors(extractData(doctorsResult.value));
+    }
+
+    if (appointmentsResult.status === "fulfilled") {
+      setAppointments(extractData(appointmentsResult.value));
+    }
+
+    if (billsResult.status === "fulfilled") {
+      setBills(extractData(billsResult.value));
+    }
+
+    const failedRequests = results.filter(
+      (result) => result.status === "rejected",
+    );
+
+    if (failedRequests.length === results.length) {
+      setError("Unable to load dashboard data.");
+    } else if (failedRequests.length > 0) {
+      setError("Some dashboard data could not be loaded.");
+    }
+
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
-    fetchDashboardData();
-  }, []);
+    let cancelled = false;
+
+    const load = async () => {
+      if (cancelled) {
+        return;
+      }
+
+      await fetchDashboardData();
+    };
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchDashboardData]);
 
   const dashboardStats = useMemo(() => {
     const now = new Date();
@@ -165,27 +169,44 @@ export default function Dashboard() {
 
     const monthlyRevenue = bills
       .filter((bill) => {
-        if (!bill.createdAt) {
+        const dateValue =
+          bill.paymentDate ||
+          bill.createdAt ||
+          bill.updatedAt;
+
+        if (!dateValue) {
           return false;
         }
 
-        const createdAt = new Date(bill.createdAt);
+        const date = new Date(dateValue);
 
-        if (Number.isNaN(createdAt.getTime())) {
+        if (Number.isNaN(date.getTime())) {
           return false;
         }
+
+        const status = String(
+          bill.status ||
+            bill.paymentStatus ||
+            "",
+        ).toLowerCase();
 
         return (
-          createdAt >= monthStart &&
-          createdAt < monthEnd &&
-          bill.paymentStatus?.toLowerCase() === "paid"
+          date >= monthStart &&
+          date < monthEnd &&
+          status === "paid"
         );
       })
-      .reduce(
-        (sum, bill) =>
-          sum + Number(bill.finalAmount || 0),
-        0,
-      );
+      .reduce((sum, bill) => {
+        return (
+          sum +
+          Number(
+            bill.paidAmount ||
+              bill.finalAmount ||
+              bill.amount ||
+              0,
+          )
+        );
+      }, 0);
 
     return {
       totalPatients: patients.length,
@@ -193,123 +214,141 @@ export default function Dashboard() {
       appointmentsToday,
       monthlyRevenue,
     };
-  }, [patients, doctors, appointments, bills]);
+  }, [
+    patients,
+    doctors,
+    appointments,
+    bills,
+  ]);
+
+  // =====================================================
+  // LOADING
+  // =====================================================
 
   if (loading) {
     return (
-      <MainLayout>
-        <DashboardHeader />
+      <MainLayout showNotifications={true}>
+        <div className="w-full min-w-0">
+          <WelcomeBanner />
 
+          <div className="mt-6 sm:mt-8">
+            <PageHeader
+              title="Hospital Overview"
+              subtitle="Monitor your hospital performance in real time."
+            />
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:mt-6 sm:grid-cols-2 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((item) => (
+              <div
+                key={item}
+                className="h-28 w-full animate-pulse rounded-xl bg-gray-200 sm:h-32"
+              />
+            ))}
+          </div>
+
+          <div className="mt-5 rounded-xl bg-white p-5 text-center shadow sm:mt-6 sm:p-8">
+            <p className="text-sm text-gray-500 sm:text-base">
+              Loading dashboard data...
+            </p>
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  // =====================================================
+  // MAIN PAGE
+  // =====================================================
+
+  return (
+    <MainLayout showNotifications={true}>
+      <div className="w-full min-w-0">
         <WelcomeBanner />
 
-        <div className="mt-8">
+        <div className="mt-6 sm:mt-8">
           <PageHeader
             title="Hospital Overview"
             subtitle="Monitor your hospital performance in real time."
           />
         </div>
 
-        <div className="mt-10 flex justify-center">
-          <p className="text-slate-500">
-            Loading dashboard...
-          </p>
-        </div>
-      </MainLayout>
-    );
-  }
+        {/* Error */}
+        {error && (
+          <div className="mt-5 break-words rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:mt-6">
+            {error}
+          </div>
+        )}
 
-  return (
-    <MainLayout>
-      <DashboardHeader />
+        {/* =====================================================
+            STATISTICS
+            ===================================================== */}
 
-      <WelcomeBanner />
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:mt-6 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            title="Total Patients"
+            value={dashboardStats.totalPatients}
+            icon={FiUsers}
+          />
 
-      <div className="mt-8">
-        <PageHeader
-          title="Hospital Overview"
-          subtitle="Monitor your hospital performance in real time."
-        />
-      </div>
+          <StatCard
+            title="Total Doctors"
+            value={dashboardStats.totalDoctors}
+            icon={FiUserCheck}
+          />
 
-      {error && (
-        <div className="mt-6 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
-          {error}
-        </div>
-      )}
+          <StatCard
+            title="Today's Appointments"
+            value={dashboardStats.appointmentsToday}
+            icon={FiCalendar}
+          />
 
-      {/* Statistics */}
-      <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          title="Patients"
-          value={dashboardStats.totalPatients.toLocaleString(
-            "en-GB",
-          )}
-          subtitle="Registered patients"
-          trend=""
-          icon={<FiUsers size={26} />}
-          iconBg="bg-blue-600"
-        />
-
-        <StatCard
-          title="Doctors"
-          value={dashboardStats.totalDoctors.toLocaleString(
-            "en-GB",
-          )}
-          subtitle="Registered doctors"
-          trend=""
-          icon={<FiUserCheck size={26} />}
-          iconBg="bg-emerald-600"
-        />
-
-        <StatCard
-          title="Appointments"
-          value={dashboardStats.appointmentsToday.toLocaleString(
-            "en-GB",
-          )}
-          subtitle="Scheduled today"
-          trend=""
-          icon={<FiCalendar size={26} />}
-          iconBg="bg-orange-500"
-        />
-
-        <StatCard
-          title="Revenue"
-          value={`£${dashboardStats.monthlyRevenue.toLocaleString(
-            "en-GB",
-            {
-              minimumFractionDigits: 0,
-              maximumFractionDigits: 2,
-            },
-          )}`}
-          subtitle="Paid this month"
-          trend=""
-          icon={<FiCreditCard size={26} />}
-          iconBg="bg-violet-600"
-        />
-      </div>
-
-      {/* Charts */}
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <RevenueChart bills={bills} />
-        </div>
-
-        <div>
-          <AppointmentChart
-            appointments={appointments}
+          <StatCard
+            title="Monthly Revenue"
+            value={`₹${dashboardStats.monthlyRevenue.toLocaleString(
+              "en-IN",
+            )}`}
+            icon={FiCreditCard}
           />
         </div>
-      </div>
 
-      {/* Recent Information */}
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <RecentPatients patients={patients} />
+        {/* =====================================================
+            CHARTS
+            ===================================================== */}
 
-        <ActivityFeed
-          appointments={appointments}
-          patients={patients}
-          bills={bills}
-        />
+        <div className="mt-5 grid min-w-0 grid-cols-1 gap-5 sm:mt-6 sm:gap-6 lg:grid-cols-2">
+          <div className="min-w-0 overflow-hidden">
+            <RevenueChart
+  bills={bills}
+  appointments={appointments}
+/>
+          </div>
+
+          <div className="min-w-0 overflow-hidden">
+            <AppointmentChart
+              appointments={appointments}
+            />
+          </div>
+        </div>
+
+        {/* =====================================================
+            RECENT DATA
+            ===================================================== */}
+
+        <div className="mt-5 grid min-w-0 grid-cols-1 gap-5 sm:mt-6 sm:gap-6 lg:grid-cols-2">
+          <div className="min-w-0 overflow-hidden">
+            <RecentPatients
+              patients={patients}
+            />
+          </div>
+
+          <div className="min-w-0 overflow-hidden">
+            <ActivityFeed
+              appointments={appointments}
+              bills={bills}
+            />
+          </div>
+        </div>
       </div>
     </MainLayout>
   );

@@ -1,260 +1,436 @@
-import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useState } from "react";
+import { doctorApi } from "../../api/doctorApi";
 
-import Button from "../common/Button";
-import Input from "../common/Input";
-import Select from "../common/Select";
-
-import { departmentApi } from "../../api/departmentApi";
+const initialForm = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  phoneNumber: "",
+  specialization: "",
+  gender: "",
+  consultationFee: "",
+  experienceYears: "",
+  dateOfJoining: "",
+  isAvailable: true,
+  departmentId: "",
+};
 
 export default function DoctorForm({
-  initialData,
+  initialData = null,
+  departments = [],
   onSuccess,
   onCancel,
 }) {
-  const [departments, setDepartments] = useState([]);
+  const isEdit = Boolean(initialData);
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setValue,
-    formState: { errors },
-  } = useForm({
-    defaultValues: {
-      firstName: "",
-      lastName: "",
-      email: "",
-      phoneNumber: "",
-      specialization: "",
-      qualification: "",
-      experienceYears: "",
-      consultationFee: "",
-      departmentId: "",
-    },
+  // =========================
+  // Form State
+  // =========================
+
+  const [formData, setFormData] = useState(() => {
+    if (!initialData) {
+      return initialForm;
+    }
+
+    return {
+      firstName: initialData.firstName ?? "",
+      lastName: initialData.lastName ?? "",
+      email: initialData.email ?? "",
+      phoneNumber: initialData.phoneNumber ?? "",
+      specialization: initialData.specialization ?? "",
+      gender: initialData.gender ?? "",
+      consultationFee: initialData.consultationFee ?? "",
+      experienceYears: initialData.experienceYears ?? "",
+      dateOfJoining: initialData.dateOfJoining
+        ? initialData.dateOfJoining.substring(0, 10)
+        : "",
+      isAvailable: initialData.isAvailable ?? true,
+      departmentId: initialData.departmentId ?? "",
+    };
   });
 
-  useEffect(() => {
-    loadDepartments();
-  }, []);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (initialData) {
-      reset({
-        firstName: initialData.firstName,
-        lastName: initialData.lastName,
-        email: initialData.email,
-        phoneNumber: initialData.phoneNumber,
-        specialization: initialData.specialization,
-        qualification: initialData.qualification,
-        experienceYears: initialData.experienceYears,
-        consultationFee: initialData.consultationFee,
-        departmentId: initialData.departmentId,
-      });
-    }
-  }, [initialData, reset]);
+  // =========================
+  // Handle Input Changes
+  // =========================
 
-  const loadDepartments = async () => {
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  };
+
+  // =========================
+  // Submit
+  // =========================
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    setLoading(true);
+    setError("");
+
     try {
-      const response = await departmentApi.getAll();
-      setDepartments(response.data);
+      const payload = {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: formData.email.trim(),
+        phoneNumber: formData.phoneNumber.trim() || null,
+        specialization: formData.specialization.trim(),
+        gender: formData.gender,
+        consultationFee: Number(formData.consultationFee),
+        experienceYears: Number(formData.experienceYears),
+
+        dateOfJoining: formData.dateOfJoining
+          ? `${formData.dateOfJoining}T00:00:00`
+          : null,
+
+        isAvailable: formData.isAvailable,
+
+        departmentId: formData.departmentId,
+      };
+
+      console.log(
+        isEdit
+          ? "Updating doctor:"
+          : "Creating doctor:",
+        payload
+      );
+
+      // =========================
+      // Update
+      // =========================
+
+      if (isEdit) {
+        await doctorApi.update(
+          initialData.id,
+          payload
+        );
+      }
+
+      // =========================
+      // Create
+      // =========================
+
+      else {
+        await doctorApi.create(payload);
+      }
+
+      onSuccess?.();
+
     } catch (err) {
-      console.error(err);
+      console.error("Doctor save error:", err);
+
+      const responseData = err.response?.data;
+
+      console.error(
+        "Backend error response:",
+        responseData
+      );
+
+      setError(
+        responseData?.message ||
+          responseData?.title ||
+          responseData?.errors
+            ? JSON.stringify(responseData.errors)
+            : `Unable to ${
+                isEdit ? "update" : "create"
+              } doctor.`
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
-  const onSubmit = (data) => {
-    data.experienceYears = Number(data.experienceYears);
-    data.consultationFee = Number(data.consultationFee);
-
-    if (initialData) {
-      onSuccess({
-        ...initialData,
-        ...data,
-      });
-    } else {
-      onSuccess(data);
-    }
-
-    reset();
-  };
+  // =========================
+  // UI
+  // =========================
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
-      className="grid grid-cols-2 gap-5"
+      onSubmit={handleSubmit}
+      className="space-y-5"
     >
-      <div>
-        <Input
-          label="First Name"
-          placeholder="Enter first name"
-          {...register("firstName", {
-            required: "First name is required",
-          })}
-        />
+      {/* Error */}
 
-        {errors.firstName && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.firstName.message}
-          </p>
-        )}
+      {error && (
+        <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-medium text-red-600">
+          {error}
+        </div>
+      )}
+
+      {/* First Name / Last Name */}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            First Name
+          </label>
+
+          <input
+            type="text"
+            name="firstName"
+            value={formData.firstName}
+            onChange={handleChange}
+            placeholder="Enter first name"
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Last Name
+          </label>
+
+          <input
+            type="text"
+            name="lastName"
+            value={formData.lastName}
+            onChange={handleChange}
+            placeholder="Enter last name"
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+          />
+        </div>
+
       </div>
 
-      <div>
-        <Input
-          label="Last Name"
-          placeholder="Enter last name"
-          {...register("lastName", {
-            required: "Last name is required",
-          })}
-        />
+      {/* Email / Phone */}
 
-        {errors.lastName && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.lastName.message}
-          </p>
-        )}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Email
+          </label>
+
+          <input
+            type="email"
+            name="email"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="doctor@example.com"
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Phone Number
+          </label>
+
+          <input
+            type="tel"
+            name="phoneNumber"
+            value={formData.phoneNumber}
+            onChange={handleChange}
+            placeholder="Enter phone number"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+          />
+        </div>
+
       </div>
 
-      <div>
-        <Input
-          label="Email"
-          type="email"
-          placeholder="doctor@email.com"
-          {...register("email", {
-            required: "Email is required",
-          })}
-        />
+      {/* Specialization / Gender */}
 
-        {errors.email && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.email.message}
-          </p>
-        )}
-      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
-      <div>
-        <Input
-          label="Phone Number"
-          placeholder="Enter phone number"
-          {...register("phoneNumber", {
-            required: "Phone number is required",
-          })}
-        />
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Specialization
+          </label>
 
-        {errors.phoneNumber && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.phoneNumber.message}
-          </p>
-        )}
-      </div>
+          <input
+            type="text"
+            name="specialization"
+            value={formData.specialization}
+            onChange={handleChange}
+            placeholder="e.g. Cardiologist"
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+          />
+        </div>
 
-      <div>
-        <Input
-          label="Specialization"
-          placeholder="Cardiologist"
-          {...register("specialization", {
-            required: "Specialization is required",
-          })}
-        />
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Gender
+          </label>
 
-        {errors.specialization && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.specialization.message}
-          </p>
-        )}
-      </div>
-
-      <div>
-        <Input
-          label="Qualification"
-          placeholder="MBBS, MD"
-          {...register("qualification", {
-            required: "Qualification is required",
-          })}
-        />
-
-        {errors.qualification && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.qualification.message}
-          </p>
-        )}
-      </div>
-
-      <div>
-        <Input
-          label="Experience (Years)"
-          type="number"
-          {...register("experienceYears", {
-            required: "Experience is required",
-          })}
-        />
-
-        {errors.experienceYears && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.experienceYears.message}
-          </p>
-        )}
-      </div>
-
-      <div>
-        <Input
-          label="Consultation Fee"
-          type="number"
-          {...register("consultationFee", {
-            required: "Consultation fee is required",
-          })}
-        />
-
-        {errors.consultationFee && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.consultationFee.message}
-          </p>
-        )}
-      </div>
-
-      <div className="col-span-2">
-        <label className="mb-2 block text-sm font-medium">
-          Department
-        </label>
-
-        <select
-          className="w-full rounded-xl border border-slate-300 px-4 py-3"
-          {...register("departmentId", {
-            required: "Department is required",
-          })}
-        >
-          <option value="">Select Department</option>
-
-          {departments.map((department) => (
-            <option
-              key={department.id}
-              value={department.id}
-            >
-              {department.name}
+          <select
+            name="gender"
+            value={formData.gender}
+            onChange={handleChange}
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none"
+          >
+            <option value="">
+              Select gender
             </option>
-          ))}
-        </select>
 
-        {errors.departmentId && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.departmentId.message}
-          </p>
-        )}
+            <option value="Male">
+              Male
+            </option>
+
+            <option value="Female">
+              Female
+            </option>
+
+            <option value="Other">
+              Other
+            </option>
+          </select>
+        </div>
+
       </div>
 
-      <div className="col-span-2 flex justify-end gap-3">
-        <Button
+      {/* Fee / Experience */}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Consultation Fee
+          </label>
+
+          <input
+            type="number"
+            name="consultationFee"
+            value={formData.consultationFee}
+            onChange={handleChange}
+            placeholder="Enter consultation fee"
+            min="0"
+            step="0.01"
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Experience Years
+          </label>
+
+          <input
+            type="number"
+            name="experienceYears"
+            value={formData.experienceYears}
+            onChange={handleChange}
+            placeholder="Years of experience"
+            min="0"
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+          />
+        </div>
+
+      </div>
+
+      {/* Date / Department */}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Date of Joining
+          </label>
+
+          <input
+            type="date"
+            name="dateOfJoining"
+            value={formData.dateOfJoining}
+            onChange={handleChange}
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Department
+          </label>
+
+          <select
+            name="departmentId"
+            value={formData.departmentId}
+            onChange={handleChange}
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none"
+          >
+            <option value="">
+              Select department
+            </option>
+
+            {departments.map((department) => (
+              <option
+                key={department.id}
+                value={department.id}
+              >
+                {department.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+      </div>
+
+      {/* Availability */}
+
+      <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4">
+
+        <input
+          type="checkbox"
+          name="isAvailable"
+          checked={formData.isAvailable}
+          onChange={handleChange}
+          className="h-4 w-4 rounded border-slate-300 text-blue-600"
+        />
+
+        <div>
+          <p className="text-sm font-semibold text-slate-700">
+            Doctor Available
+          </p>
+
+          <p className="text-xs text-slate-500">
+            Mark whether this doctor is currently available.
+          </p>
+        </div>
+
+      </div>
+
+      {/* Buttons */}
+
+      <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
+
+        <button
           type="button"
           onClick={onCancel}
-          className="bg-slate-500 hover:bg-slate-600"
+          disabled={loading}
+          className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
         >
           Cancel
-        </Button>
+        </button>
 
-        <Button type="submit">
-          {initialData ? "Update Doctor" : "Save Doctor"}
-        </Button>
+        <button
+          type="submit"
+          disabled={loading}
+          className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-500/20 hover:from-blue-700 hover:to-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {loading
+            ? isEdit
+              ? "Updating..."
+              : "Creating..."
+            : isEdit
+              ? "Update Doctor"
+              : "Create Doctor"}
+        </button>
+
       </div>
     </form>
   );

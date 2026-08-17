@@ -2,16 +2,51 @@ import { useEffect, useMemo, useState } from "react";
 
 import MainLayout from "../../components/layout/MainLayout";
 import PageHeader from "../../components/common/PageHeader";
-import Pagination from "../../components/common/Pagination";
-import EmptyState from "../../components/common/EmptyState";
 import Modal from "../../components/common/Modal";
-import ConfirmDialog from "../../components/common/ConfirmDialog";
+import EmptyState from "../../components/common/EmptyState";
+import Pagination from "../../components/common/Pagination";
 
-import MedicalRecordToolbar from "../../components/medical-records/MedicalRecordToolbar";
-import MedicalRecordTable from "../../components/medical-records/MedicalRecordTable";
-import MedicalRecordForm from "../../components/medical-records/MedicalRecordForm";
+import MedicalRecordToolbar from "../../components/medicalRecords/MedicalRecordToolbar";
+import MedicalRecordTable from "../../components/medicalRecords/MedicalRecordTable";
+import MedicalRecordForm from "../../components/medicalRecords/MedicalRecordForm";
 
 import medicalRecordApi from "../../api/medicalRecordApi";
+
+function extractMedicalRecords(response) {
+  const result = response?.data;
+
+  // Direct array
+  if (Array.isArray(result)) {
+    return result;
+  }
+
+  // Result<T> -> data
+  if (Array.isArray(result?.data)) {
+    return result.data;
+  }
+
+  // Result<T> -> data.items
+  if (Array.isArray(result?.data?.items)) {
+    return result.data.items;
+  }
+
+  // Result<T> -> data.results
+  if (Array.isArray(result?.data?.results)) {
+    return result.data.results;
+  }
+
+  // Direct items
+  if (Array.isArray(result?.items)) {
+    return result.items;
+  }
+
+  // Direct results
+  if (Array.isArray(result?.results)) {
+    return result.results;
+  }
+
+  return [];
+}
 
 export default function MedicalRecords() {
   const [medicalRecords, setMedicalRecords] = useState([]);
@@ -19,15 +54,16 @@ export default function MedicalRecords() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [editingRecord, setEditingRecord] = useState(null);
-  const [recordToDelete, setRecordToDelete] = useState(null);
-
   const [search, setSearch] = useState("");
 
-  // ==========================
-  // Load Medical Records
-  // ==========================
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+
+  const [selectedRecord, setSelectedRecord] = useState(null);
+
+  // =====================================================
+  // FETCH MEDICAL RECORDS
+  // =====================================================
 
   const fetchMedicalRecords = async () => {
     try {
@@ -36,91 +72,239 @@ export default function MedicalRecords() {
 
       const response = await medicalRecordApi.getAll();
 
-      setMedicalRecords(response.data);
+      const records = extractMedicalRecords(response);
+
+      setMedicalRecords(records);
     } catch (err) {
-      console.error(err);
-      setError("Failed to load medical records.");
+      console.error(
+        "Failed to load medical records:",
+        err
+      );
+
+      setMedicalRecords([]);
+
+      setError(
+        err?.response?.data?.message ||
+          err?.response?.data?.title ||
+          "Failed to load medical records."
+      );
     } finally {
       setLoading(false);
     }
   };
 
+  // =====================================================
+  // INITIAL LOAD
+  // =====================================================
+
   useEffect(() => {
-    fetchMedicalRecords();
+    let cancelled = false;
+
+    const loadRecords = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response =
+          await medicalRecordApi.getAll();
+
+        if (cancelled) {
+          return;
+        }
+
+        const records =
+          extractMedicalRecords(response);
+
+        setMedicalRecords(records);
+      } catch (err) {
+        if (cancelled) {
+          return;
+        }
+
+        console.error(
+          "Failed to load medical records:",
+          err
+        );
+
+        setMedicalRecords([]);
+
+        setError(
+          err?.response?.data?.message ||
+            err?.response?.data?.title ||
+            "Failed to load medical records."
+        );
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadRecords();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // ==========================
-  // Search Filter
-  // ==========================
+  // =====================================================
+  // SEARCH
+  // =====================================================
 
-  const filteredRecords = useMemo(() => {
+  const filteredMedicalRecords = useMemo(() => {
+    if (!Array.isArray(medicalRecords)) {
+      return [];
+    }
+
     const query = search.trim().toLowerCase();
 
+    if (!query) {
+      return medicalRecords;
+    }
+
     return medicalRecords.filter((record) => {
-      return (
-        record.diagnosis?.toLowerCase().includes(query) ||
-        record.symptoms?.toLowerCase().includes(query) ||
-        record.treatment?.toLowerCase().includes(query) ||
-        record.prescription?.toLowerCase().includes(query) ||
-        record.notes?.toLowerCase().includes(query)
+      const patientName =
+        record?.patientName || "";
+
+      const doctorName =
+        record?.doctorName || "";
+
+      const diagnosis =
+        record?.diagnosis || "";
+
+      const treatment =
+        record?.treatment || "";
+
+      const prescription =
+        record?.prescription || "";
+
+      const remarks =
+        record?.remarks || "";
+
+      const notes =
+        record?.notes || "";
+
+      const visitDate =
+        record?.visitDate
+          ? new Date(record.visitDate)
+              .toLocaleDateString("en-GB")
+          : "";
+
+      return [
+        patientName,
+        doctorName,
+        diagnosis,
+        treatment,
+        prescription,
+        remarks,
+        notes,
+        visitDate,
+      ].some((value) =>
+        String(value)
+          .toLowerCase()
+          .includes(query)
       );
     });
   }, [medicalRecords, search]);
 
-  // ==========================
-  // Add Medical Record
-  // ==========================
+  // =====================================================
+  // OPEN ADD
+  // =====================================================
 
-  const handleAddRecord = async (record) => {
-    try {
-      await medicalRecordApi.create(record);
-
-      await fetchMedicalRecords();
-
-      setIsAddModalOpen(false);
-    } catch (err) {
-      console.error(err);
-      alert("Unable to create medical record.");
-    }
+  const handleOpenAdd = () => {
+    setSelectedRecord(null);
+    setIsAddOpen(true);
   };
 
-  // ==========================
-  // Edit Medical Record
-  // ==========================
+  // =====================================================
+  // CLOSE ADD
+  // =====================================================
 
-  const handleEditRecord = async (record) => {
-    try {
-      await medicalRecordApi.update(record.id, record);
-
-      await fetchMedicalRecords();
-
-      setEditingRecord(null);
-    } catch (err) {
-      console.error(err);
-      alert("Unable to update medical record.");
-    }
+  const handleCloseAdd = () => {
+    setSelectedRecord(null);
+    setIsAddOpen(false);
   };
 
-  // ==========================
-  // Delete Medical Record
-  // ==========================
+  // =====================================================
+  // EDIT
+  // =====================================================
 
-  const handleDeleteRecord = async (id) => {
+  const handleEditMedicalRecord = (record) => {
+    setSelectedRecord(record);
+    setIsEditOpen(true);
+  };
+
+  // =====================================================
+  // CLOSE EDIT
+  // =====================================================
+
+  const handleCloseEdit = () => {
+    setSelectedRecord(null);
+    setIsEditOpen(false);
+  };
+
+  // =====================================================
+  // ADD SUCCESS
+  // =====================================================
+
+  const handleAddSuccess = async () => {
+    setIsAddOpen(false);
+    setSelectedRecord(null);
+
+    await fetchMedicalRecords();
+  };
+
+  // =====================================================
+  // EDIT SUCCESS
+  // =====================================================
+
+  const handleEditSuccess = async () => {
+    setIsEditOpen(false);
+    setSelectedRecord(null);
+
+    await fetchMedicalRecords();
+  };
+
+  // =====================================================
+  // DELETE
+  // =====================================================
+
+  const handleDeleteMedicalRecord = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to permanently delete this medical record?"
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
     try {
+      setError("");
+
       await medicalRecordApi.delete(id);
 
-      await fetchMedicalRecords();
-
-      setRecordToDelete(null);
+      setMedicalRecords((previousRecords) =>
+        previousRecords.filter(
+          (record) => record.id !== id
+        )
+      );
     } catch (err) {
-      console.error(err);
-      alert("Unable to delete medical record.");
+      console.error(
+        "Failed to delete medical record:",
+        err
+      );
+
+      setError(
+        err?.response?.data?.message ||
+          err?.response?.data?.title ||
+          "Unable to delete medical record."
+      );
     }
   };
 
-  // ==========================
-  // Loading State
-  // ==========================
+  // =====================================================
+  // LOADING
+  // =====================================================
 
   if (loading) {
     return (
@@ -130,16 +314,27 @@ export default function MedicalRecords() {
           subtitle="Manage patient medical records."
         />
 
-        <p className="mt-10 text-center">Loading medical records...</p>
+        <div className="mt-10 flex justify-center">
+          <div className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-white px-6 py-4 shadow-sm">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+
+            <p className="text-sm font-medium text-slate-600">
+              Loading medical records...
+            </p>
+          </div>
+        </div>
       </MainLayout>
     );
   }
 
-  // ==========================
-  // Error State
-  // ==========================
+  // =====================================================
+  // ERROR WITH NO DATA
+  // =====================================================
 
-  if (error) {
+  if (
+    error &&
+    medicalRecords.length === 0
+  ) {
     return (
       <MainLayout>
         <PageHeader
@@ -147,90 +342,122 @@ export default function MedicalRecords() {
           subtitle="Manage patient medical records."
         />
 
-        <p className="mt-10 text-center text-red-600">
+        <div className="mt-8 rounded-2xl border border-red-100 bg-red-50 p-5 text-sm font-medium text-red-600">
           {error}
-        </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={fetchMedicalRecords}
+          className="mt-4 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+        >
+          Try Again
+        </button>
       </MainLayout>
     );
   }
-    return (
+
+  // =====================================================
+  // MAIN PAGE
+  // =====================================================
+
+  return (
     <MainLayout>
       <PageHeader
         title="Medical Records"
         subtitle="Manage patient medical records."
       />
 
+      {/* TOOLBAR */}
       <MedicalRecordToolbar
-        onAdd={() => setIsAddModalOpen(true)}
+        onAdd={handleOpenAdd}
         search={search}
         setSearch={setSearch}
       />
 
-      {filteredRecords.length === 0 ? (
-        <EmptyState
-          title="No Medical Records Found"
-          description="Create your first medical record."
-          buttonText="Add Medical Record"
-          onAction={() => setIsAddModalOpen(true)}
+      {/* GENERAL ERROR */}
+      {error && (
+        <div className="mb-5 rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-medium text-red-600">
+          {error}
+        </div>
+      )}
+
+      {/* ADD MEDICAL RECORD */}
+      <Modal
+        isOpen={isAddOpen}
+        title="Add Medical Record"
+        onClose={handleCloseAdd}
+      >
+        <MedicalRecordForm
+          onSuccess={handleAddSuccess}
+          onCancel={handleCloseAdd}
         />
+      </Modal>
+
+      {/* EDIT MEDICAL RECORD */}
+      <Modal
+        isOpen={isEditOpen}
+        title="Edit Medical Record"
+        onClose={handleCloseEdit}
+      >
+        <MedicalRecordForm
+          initialData={selectedRecord}
+          onSuccess={handleEditSuccess}
+          onCancel={handleCloseEdit}
+        />
+      </Modal>
+
+      {/* TABLE / EMPTY STATE */}
+      {filteredMedicalRecords.length === 0 ? (
+        <div className="mt-6">
+          <EmptyState
+            title={
+              search
+                ? "No Medical Records Found"
+                : "No Medical Records Added"
+            }
+            description={
+              search
+                ? "No medical records match your search."
+                : "There are no medical records in the system yet."
+            }
+            buttonText={
+              search
+                ? undefined
+                : "Add Your First Medical Record"
+            }
+            onAction={
+              search
+                ? undefined
+                : handleOpenAdd
+            }
+          />
+        </div>
       ) : (
         <>
-          <MedicalRecordTable
-            medicalRecords={filteredRecords}
-            onEdit={setEditingRecord}
-            onDelete={setRecordToDelete}
-          />
+          <div className="mt-6">
+            <MedicalRecordTable
+              medicalRecords={
+                filteredMedicalRecords
+              }
+              onEdit={
+                handleEditMedicalRecord
+              }
+              onDelete={
+                handleDeleteMedicalRecord
+              }
+            />
+          </div>
 
           <Pagination
-            total={filteredRecords.length}
+            total={
+              filteredMedicalRecords.length
+            }
             page={1}
             pageSize={10}
           />
         </>
       )}
-
-      {/* Add Medical Record */}
-
-      <Modal
-        isOpen={isAddModalOpen}
-        title="Add Medical Record"
-        onClose={() => setIsAddModalOpen(false)}
-      >
-        <MedicalRecordForm
-          onSuccess={handleAddRecord}
-          onCancel={() => setIsAddModalOpen(false)}
-        />
-      </Modal>
-
-      {/* Edit Medical Record */}
-
-      <Modal
-        isOpen={editingRecord !== null}
-        title="Edit Medical Record"
-        onClose={() => setEditingRecord(null)}
-      >
-        <MedicalRecordForm
-          initialData={editingRecord}
-          onSuccess={handleEditRecord}
-          onCancel={() => setEditingRecord(null)}
-        />
-      </Modal>
-
-      {/* Delete Confirmation */}
-
-      <ConfirmDialog
-        isOpen={recordToDelete !== null}
-        title="Delete Medical Record"
-        message={
-          recordToDelete
-            ? "Are you sure you want to delete this medical record?"
-            : ""
-        }
-        onCancel={() => setRecordToDelete(null)}
-        onConfirm={() => {
-          handleDeleteRecord(recordToDelete.id);
-        }}
-      />
     </MainLayout>
   );
 }

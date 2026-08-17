@@ -8,9 +8,13 @@ export default function ReportsToolbar({
   setSearch,
   period,
   setPeriod,
+  onExportCSV,
+  onExportPDF,
 }) {
   return (
     <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      
+      {/* Search + Period */}
       <div className="flex flex-1 flex-col gap-4 md:flex-row">
         <SearchBar
           placeholder="Search reports..."
@@ -33,12 +37,11 @@ export default function ReportsToolbar({
         </div>
       </div>
 
+      {/* Export */}
       <div className="flex gap-3">
         <Button
           className="bg-emerald-600 hover:bg-emerald-700"
-          onClick={() =>
-            alert("CSV export will be available after backend integration.")
-          }
+          onClick={onExportCSV}
         >
           <Download size={18} className="mr-2" />
           Export CSV
@@ -46,9 +49,7 @@ export default function ReportsToolbar({
 
         <Button
           className="bg-red-600 hover:bg-red-700"
-          onClick={() =>
-            alert("PDF export will be available after backend integration.")
-          }
+          onClick={onExportPDF}
         >
           <Download size={18} className="mr-2" />
           Export PDF

@@ -1,22 +1,25 @@
 import api from "./axios";
 
-export const pharmacyApi = {
-  // Get all medicines
-  getAll: () => api.get("/medicine"),
+export const medicineApi = {
+  // GET: api/Medicine
+  getAll: () =>
+    api.get("/Medicine"),
 
-  // Get medicines with pagination
-  getPaged: (params) => api.get("/medicine/paged", { params }),
+  // GET: api/Medicine/{id}
+  getById: (id) =>
+    api.get(`/Medicine/${id}`),
 
-  // Get single medicine
-  getById: (id) => api.get(`/medicine/${id}`),
+  // POST: api/Medicine
+  create: (data) =>
+    api.post("/Medicine", data),
 
-  // Create medicine
-  create: (medicine) => api.post("/medicine", medicine),
+  // PUT: api/Medicine/{id}
+  update: (id, data) =>
+    api.put(`/Medicine/${id}`, data),
 
-  // Update medicine
-  update: (id, medicine) =>
-    api.put(`/medicine/${id}`, medicine),
-
-  // Delete medicine
-  delete: (id) => api.delete(`/medicine/${id}`),
+  // DELETE: api/Medicine/{id}
+  delete: (id) =>
+    api.delete(`/Medicine/${id}`),
 };
+
+export default medicineApi;

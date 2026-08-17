@@ -1,28 +1,20 @@
 import api from "./axios";
 
 export const medicalRecordApi = {
-  // Get all medical records
-  getAll: () => api.get("/MedicalRecords"),
+  getAll: () =>
+    api.get("/MedicalRecord"),
 
-  // Get paginated medical records
-  getPaged: (params) =>
-    api.get("/MedicalRecords/paged", { params }),
-
-  // Get medical record by ID
   getById: (id) =>
-    api.get(`/MedicalRecords/${id}`),
+    api.get(`/MedicalRecord/${id}`),
 
-  // Create medical record
-  create: (medicalRecord) =>
-    api.post("/MedicalRecords", medicalRecord),
+  create: (data) =>
+    api.post("/MedicalRecord", data),
 
-  // Update medical record
-  update: (id, medicalRecord) =>
-    api.put(`/MedicalRecords/${id}`, medicalRecord),
+  update: (id, data) =>
+    api.put(`/MedicalRecord/${id}`, data),
 
-  // Delete medical record
   delete: (id) =>
-    api.delete(`/MedicalRecords/${id}`),
+    api.delete(`/MedicalRecord/${id}`),
 };
 
 export default medicalRecordApi;

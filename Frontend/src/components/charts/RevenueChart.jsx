@@ -2,8 +2,8 @@ import { useMemo } from "react";
 
 import {
   ResponsiveContainer,
-  AreaChart,
-  Area,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -12,134 +12,297 @@ import {
 
 export default function RevenueChart({ bills = [] }) {
   const data = useMemo(() => {
-    const monthlyRevenue = {};
+    const dailyRevenue = {};
 
     bills.forEach((bill) => {
-      if (
-        !bill.createdAt ||
-        bill.paymentStatus?.toLowerCase() !== "paid"
-      ) {
+      // -----------------------------------------
+      // GET PAYMENT DATE
+      // -----------------------------------------
+
+      const dateValue =
+        bill.paymentDate ||
+        bill.createdAt ||
+        bill.updatedAt;
+
+      if (!dateValue) {
         return;
       }
 
-      const date = new Date(bill.createdAt);
+      const date = new Date(dateValue);
 
       if (Number.isNaN(date.getTime())) {
         return;
       }
 
-      const month = date.toLocaleString("en-GB", {
-        month: "short",
-      });
+      // -----------------------------------------
+      // ONLY PAID BILLS
+      // -----------------------------------------
+
+      const status = String(
+        bill.status ||
+          bill.paymentStatus ||
+          ""
+      )
+        .trim()
+        .toLowerCase();
+
+      if (status !== "paid") {
+        return;
+      }
+
+      // -----------------------------------------
+      // GET PAID AMOUNT
+      // -----------------------------------------
+
+      const amount = Number(
+        bill.paidAmount ??
+          bill.finalAmount ??
+          bill.amount ??
+          0
+      );
+
+      if (!amount || amount <= 0) {
+        return;
+      }
+
+      // -----------------------------------------
+      // GROUP BY DATE
+      // -----------------------------------------
 
       const year = date.getFullYear();
+      const month = String(
+        date.getMonth() + 1
+      ).padStart(2, "0");
 
-      const key = `${year}-${date.getMonth()}`;
+      const day = String(
+        date.getDate()
+      ).padStart(2, "0");
 
-      if (!monthlyRevenue[key]) {
-        monthlyRevenue[key] = {
-          month,
-          year,
+      const key = `${year}-${month}-${day}`;
+
+      if (!dailyRevenue[key]) {
+        dailyRevenue[key] = {
+          date: key,
+          displayDate: date.toLocaleDateString(
+            "en-IN",
+            {
+              day: "2-digit",
+              month: "short",
+            }
+          ),
           revenue: 0,
-          monthIndex: date.getMonth(),
         };
       }
 
-      monthlyRevenue[key].revenue += Number(
-        bill.finalAmount || 0,
-      );
+      dailyRevenue[key].revenue += amount;
     });
 
-    return Object.values(monthlyRevenue)
-      .sort((a, b) => {
-        if (a.year !== b.year) {
-          return a.year - b.year;
-        }
+    // -----------------------------------------
+    // SORT BY DATE
+    // -----------------------------------------
 
-        return a.monthIndex - b.monthIndex;
-      })
-      .slice(-7)
+    return Object.values(dailyRevenue)
+      .sort(
+        (a, b) =>
+          new Date(a.date) -
+          new Date(b.date)
+      )
+      .slice(-10)
       .map((item) => ({
-        month: item.month,
-        revenue: Number(item.revenue.toFixed(2)),
+        ...item,
+        revenue: Number(
+          item.revenue.toFixed(2)
+        ),
       }));
   }, [bills]);
 
-  return (
-    <div className="h-full rounded-2xl bg-white p-6 shadow-sm">
-      {/* Card Header */}
-      <div className="mb-4">
-        <h2 className="text-lg font-bold text-slate-800">
-          Revenue Overview
-        </h2>
+  // -----------------------------------------
+  // TOTAL REVENUE
+  // -----------------------------------------
 
-        <p className="text-sm text-slate-500">
-          Monthly paid revenue
-        </p>
+  const totalRevenue = useMemo(() => {
+    return data.reduce(
+      (sum, item) =>
+        sum + item.revenue,
+      0
+    );
+  }, [data]);
+
+  return (
+    <div className="h-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+      {/* =========================================
+          HEADER
+      ========================================= */}
+
+      <div className="mb-5 flex items-start justify-between">
+
+        <div>
+          <h2 className="text-lg font-bold text-slate-800">
+            Revenue Overview
+          </h2>
+
+          <p className="mt-1 text-sm text-slate-500">
+            Daily paid revenue
+          </p>
+        </div>
+
+        {/* TOTAL PAID */}
+
+        <div className="rounded-xl bg-emerald-50 px-4 py-2 text-right">
+
+          <p className="text-xs font-medium text-slate-500">
+            Total Paid
+          </p>
+
+          <p className="mt-1 text-lg font-bold text-emerald-600">
+            ₹
+            {totalRevenue.toLocaleString(
+              "en-IN",
+              {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2,
+              }
+            )}
+          </p>
+
+        </div>
+
       </div>
 
+      {/* =========================================
+          EMPTY STATE
+      ========================================= */}
+
       {data.length === 0 ? (
-        <div className="flex h-[250px] items-center justify-center text-sm text-slate-500">
-          No revenue data available.
+        <div className="flex h-[280px] flex-col items-center justify-center">
+
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100">
+            <span className="text-2xl">
+              ₹
+            </span>
+          </div>
+
+          <p className="font-medium text-slate-600">
+            No revenue data
+          </p>
+
+          <p className="mt-1 text-sm text-slate-400">
+            Paid billing records will appear here.
+          </p>
+
         </div>
       ) : (
-        <ResponsiveContainer width="100%" height={250}>
-          <AreaChart data={data}>
-            <defs>
-              <linearGradient
-                id="revenueGradient"
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop
-                  offset="5%"
-                  stopColor="#2563eb"
-                  stopOpacity={0.8}
-                />
+        <ResponsiveContainer
+          width="100%"
+          height={280}
+        >
+          <BarChart
+            data={data}
+            margin={{
+              top: 10,
+              right: 10,
+              left: 5,
+              bottom: 5,
+            }}
+          >
 
-                <stop
-                  offset="95%"
-                  stopColor="#2563eb"
-                  stopOpacity={0.05}
-                />
-              </linearGradient>
-            </defs>
+            {/* =====================================
+                GRID
+            ===================================== */}
 
             <CartesianGrid
               strokeDasharray="3 3"
-              stroke="#e5e7eb"
+              stroke="#e2e8f0"
+              vertical={false}
             />
 
-            <XAxis dataKey="month" />
+            {/* =====================================
+                X AXIS
+            ===================================== */}
+
+            <XAxis
+              dataKey="displayDate"
+              tick={{
+                fill: "#64748b",
+                fontSize: 12,
+              }}
+              axisLine={false}
+              tickLine={false}
+            />
+
+            {/* =====================================
+                Y AXIS
+            ===================================== */}
 
             <YAxis
+              tick={{
+                fill: "#64748b",
+                fontSize: 12,
+              }}
+              axisLine={false}
+              tickLine={false}
               tickFormatter={(value) =>
-                `£${value.toLocaleString("en-GB")}`
+                `₹${value.toLocaleString(
+                  "en-IN"
+                )}`
               }
             />
 
+            {/* =====================================
+                TOOLTIP
+            ===================================== */}
+
             <Tooltip
+              cursor={{
+                fill: "#f8fafc",
+              }}
               formatter={(value) => [
-                `£${Number(value).toLocaleString("en-GB", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}`,
+                `₹${Number(
+                  value
+                ).toLocaleString(
+                  "en-IN",
+                  {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2,
+                  }
+                )}`,
                 "Revenue",
               ]}
+              labelFormatter={(label) =>
+                `Date: ${label}`
+              }
+              contentStyle={{
+                borderRadius: "12px",
+                border:
+                  "1px solid #e2e8f0",
+                boxShadow:
+                  "0 10px 25px rgba(15, 23, 42, 0.08)",
+                padding: "10px 14px",
+              }}
             />
 
-            <Area
-              type="monotone"
+            {/* =====================================
+                BAR
+            ===================================== */}
+
+            <Bar
               dataKey="revenue"
-              stroke="#2563eb"
-              strokeWidth={3}
-              fill="url(#revenueGradient)"
+              name="Revenue"
+              fill="#2563eb"
+              radius={[
+                8,
+                8,
+                0,
+                0,
+              ]}
+              maxBarSize={55}
             />
-          </AreaChart>
+
+          </BarChart>
         </ResponsiveContainer>
       )}
+
     </div>
   );
 }

@@ -1,236 +1,324 @@
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
-
-import Input from "../common/Input";
-import Select from "../common/Select";
-import Button from "../common/Button";
-
+import { useState } from "react";
 import { patientApi } from "../../api/patientApi";
+
+const initialForm = {
+  firstName: "",
+  lastName: "",
+  dateOfBirth: "",
+  gender: "",
+  bloodGroup: "",
+  phoneNumber: "",
+  email: "",
+  address: "",
+  emergencyContact: "",
+};
+
+const getFormData = (data) => {
+  if (!data) {
+    return initialForm;
+  }
+
+  return {
+    firstName: data.firstName ?? "",
+    lastName: data.lastName ?? "",
+    dateOfBirth: data.dateOfBirth
+      ? data.dateOfBirth.substring(0, 10)
+      : "",
+    gender: data.gender ?? "",
+    bloodGroup: data.bloodGroup ?? "",
+    phoneNumber: data.phoneNumber ?? "",
+    email: data.email ?? "",
+    address: data.address ?? "",
+    emergencyContact: data.emergencyContact ?? "",
+  };
+};
 
 export default function PatientForm({
   initialData = null,
   onSuccess,
   onCancel,
 }) {
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: {
-      errors,
-      isSubmitting,
-    },
-  } = useForm({
-    defaultValues: {
-      firstName: "",
-      lastName: "",
-      dateOfBirth: "",
-      gender: "",
-      phoneNumber: "",
-      email: "",
-      address: "",
-    },
-  });
+  const [formData, setFormData] = useState(() =>
+    getFormData(initialData)
+  );
 
-  useEffect(() => {
-    if (initialData) {
-      reset({
-        firstName: initialData.firstName || "",
-        lastName: initialData.lastName || "",
-        dateOfBirth: initialData.dateOfBirth
-          ? initialData.dateOfBirth.substring(0, 10)
-          : "",
-        gender: initialData.gender || "",
-        phoneNumber: initialData.phoneNumber || "",
-        email: initialData.email || "",
-        address: initialData.address || "",
-      });
-    } else {
-      reset({
-        firstName: "",
-        lastName: "",
-        dateOfBirth: "",
-        gender: "",
-        phoneNumber: "",
-        email: "",
-        address: "",
-      });
-    }
-  }, [initialData, reset]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const onSubmit = async (data) => {
-    try {
-      if (initialData) {
-        await patientApi.update(initialData.id, data);
-      } else {
-        await patientApi.create(data);
-      }
+  const isEdit = Boolean(initialData);
 
-      reset();
+  const handleChange = (e) => {
+    const { name, value } = e.target;
 
-      if (onSuccess) {
-        onSuccess();
-      }
-    } catch (err) {
-      console.error(err);
-      alert("Unable to save patient.");
-    }
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
+
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  setLoading(true);
+  setError("");
+
+  try {
+    const payload = {
+      firstName: formData.firstName.trim(),
+      lastName: formData.lastName.trim(),
+      dateOfBirth: formData.dateOfBirth
+        ? new Date(
+            `${formData.dateOfBirth}T00:00:00`
+          ).toISOString()
+        : null,
+      gender: formData.gender,
+      bloodGroup: formData.bloodGroup,
+      phoneNumber: formData.phoneNumber.trim(),
+      email: formData.email.trim(),
+      address: formData.address.trim(),
+      emergencyContact: formData.emergencyContact.trim(),
+    };
+
+    let response;
+
+    if (isEdit) {
+      response = await patientApi.update(
+        initialData.id,
+        payload
+      );
+    } else {
+      response = await patientApi.create(payload);
+    }
+
+    const result = response.data;
+
+    // Check Result<T> from ASP.NET
+    if (!result?.succeeded) {
+      setError(
+        result?.message ||
+          `Unable to ${isEdit ? "update" : "create"} patient.`
+      );
+      return;
+    }
+
+    // Only close modal after confirmed backend success
+    onSuccess?.();
+  } catch (err) {
+    console.error("Patient save error:", err);
+
+    setError(
+      err.response?.data?.message ||
+        err.response?.data?.title ||
+        `Unable to ${
+          isEdit ? "update" : "create"
+        } patient.`
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
-      className="grid grid-cols-2 gap-5"
+      onSubmit={handleSubmit}
+      className="space-y-5"
     >
-      {/* First Name */}
-      <div>
-        <Input
-          label="First Name"
-          placeholder="Enter first name"
-          {...register("firstName", {
-            required: "First Name is required",
-          })}
-        />
+      {error && (
+        <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-medium text-red-600">
+          {error}
+        </div>
+      )}
 
-        {errors.firstName && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.firstName.message}
-          </p>
-        )}
+      {/* First Name / Last Name */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            First Name
+          </label>
+
+          <input
+            type="text"
+            name="firstName"
+            value={formData.firstName}
+            onChange={handleChange}
+            placeholder="Enter first name"
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 transition-all focus:border-blue-600 focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Last Name
+          </label>
+
+          <input
+            type="text"
+            name="lastName"
+            value={formData.lastName}
+            onChange={handleChange}
+            placeholder="Enter last name"
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 transition-all focus:border-blue-600 focus:bg-white focus:outline-none"
+          />
+        </div>
       </div>
 
-      {/* Last Name */}
-      <div>
-        <Input
-          label="Last Name"
-          placeholder="Enter last name"
-          {...register("lastName", {
-            required: "Last Name is required",
-          })}
-        />
+      {/* Date of Birth / Gender */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Date of Birth
+          </label>
 
-        {errors.lastName && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.lastName.message}
-          </p>
-        )}
+          <input
+            type="date"
+            name="dateOfBirth"
+            value={formData.dateOfBirth}
+            onChange={handleChange}
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 transition-all focus:border-blue-600 focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Gender
+          </label>
+
+          <select
+            name="gender"
+            value={formData.gender}
+            onChange={handleChange}
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 transition-all focus:border-blue-600 focus:bg-white focus:outline-none"
+          >
+            <option value="">Select gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
       </div>
 
-      {/* Date Of Birth */}
-      <div>
-        <Input
-          type="date"
-          label="Date of Birth"
-          {...register("dateOfBirth", {
-            required: "Date of Birth is required",
-          })}
-        />
+      {/* Blood Group / Phone */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Blood Group
+          </label>
 
-        {errors.dateOfBirth && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.dateOfBirth.message}
-          </p>
-        )}
-      </div>
+          <select
+            name="bloodGroup"
+            value={formData.bloodGroup}
+            onChange={handleChange}
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 transition-all focus:border-blue-600 focus:bg-white focus:outline-none"
+          >
+            <option value="">Select blood group</option>
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+          </select>
+        </div>
 
-      {/* Gender */}
-      <div>
-        <Select
-          label="Gender"
-          options={[
-            "Male",
-            "Female",
-            "Other",
-          ]}
-          {...register("gender", {
-            required: "Gender is required",
-          })}
-        />
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Phone Number
+          </label>
 
-        {errors.gender && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.gender.message}
-          </p>
-        )}
-      </div>
-
-      {/* Phone */}
-      <div>
-        <Input
-          label="Phone Number"
-          placeholder="Enter phone number"
-          {...register("phoneNumber", {
-            required: "Phone Number is required",
-          })}
-        />
-
-        {errors.phoneNumber && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.phoneNumber.message}
-          </p>
-        )}
+          <input
+            type="tel"
+            name="phoneNumber"
+            value={formData.phoneNumber}
+            onChange={handleChange}
+            placeholder="Enter phone number"
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 transition-all focus:border-blue-600 focus:bg-white focus:outline-none"
+          />
+        </div>
       </div>
 
       {/* Email */}
       <div>
-        <Input
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+          Email
+        </label>
+
+        <input
           type="email"
-          label="Email"
-          placeholder="Enter email"
-          {...register("email", {
-            required: "Email is required",
-            pattern: {
-              value: /^\S+@\S+\.\S+$/,
-              message: "Invalid email address",
-            },
-          })}
+          name="email"
+          value={formData.email}
+          onChange={handleChange}
+          placeholder="patient@example.com"
+          required
+          className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 transition-all focus:border-blue-600 focus:bg-white focus:outline-none"
         />
-
-        {errors.email && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.email.message}
-          </p>
-        )}
       </div>
-            {/* Address */}
-      <div className="col-span-2">
-        <Input
-          label="Address"
-          placeholder="Enter address"
-          {...register("address", {
-            required: "Address is required",
-          })}
-        />
 
-        {errors.address && (
-          <p className="mt-1 text-sm text-red-500">
-            {errors.address.message}
-          </p>
-        )}
+      {/* Address */}
+      <div>
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+          Address
+        </label>
+
+        <textarea
+          name="address"
+          value={formData.address}
+          onChange={handleChange}
+          placeholder="Enter patient address"
+          rows={3}
+          required
+          className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 transition-all focus:border-blue-600 focus:bg-white focus:outline-none"
+        />
+      </div>
+
+      {/* Emergency Contact */}
+      <div>
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+          Emergency Contact
+        </label>
+
+        <input
+          type="text"
+          name="emergencyContact"
+          value={formData.emergencyContact}
+          onChange={handleChange}
+          placeholder="Emergency contact number"
+          required
+          className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 transition-all focus:border-blue-600 focus:bg-white focus:outline-none"
+        />
       </div>
 
       {/* Buttons */}
-      <div className="col-span-2 flex justify-end gap-3">
-        <Button
+      <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
+        <button
           type="button"
           onClick={onCancel}
-          className="bg-slate-500 hover:bg-slate-600"
+          disabled={loading}
+          className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50 disabled:opacity-50"
         >
           Cancel
-        </Button>
+        </button>
 
-        <Button
+        <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={loading}
+          className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-500/20 transition-all hover:from-blue-700 hover:to-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isSubmitting
-            ? initialData
+          {loading
+            ? isEdit
               ? "Updating..."
-              : "Saving..."
-            : initialData
-            ? "Update Patient"
-            : "Save Patient"}
-        </Button>
+              : "Creating..."
+            : isEdit
+              ? "Update Patient"
+              : "Create Patient"}
+        </button>
       </div>
     </form>
   );
