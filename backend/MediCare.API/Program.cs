@@ -123,7 +123,7 @@ var app = builder.Build();
 
 // ----------------------------------------------------
 // Forwarded Headers
-// Must run before HTTPS redirection
+// Required when running behind Render's reverse proxy
 // ----------------------------------------------------
 
 app.UseForwardedHeaders();
@@ -144,15 +144,6 @@ app.UseMiddleware<GlobalExceptionMiddleware>();
 app.UseSwagger();
 
 app.UseSwaggerUI();
-
-// ----------------------------------------------------
-// HTTPS
-// ----------------------------------------------------
-
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHttpsRedirection();
-}
 
 // ----------------------------------------------------
 // CORS
