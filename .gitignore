@@ -13,3 +13,13 @@ node_modules/
 *.log
 
 .vscode/
+
+# ASP.NET configuration secrets
+**/appsettings.Development.json
+**/appsettings.Local.json
+
+# Local migration backup
+backend/MediCare.Persistence/Migrations_SQLServer_Backup/
+
+# Local screenshots
+screenshots/
