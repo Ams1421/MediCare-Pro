@@ -9,6 +9,7 @@ using MediCare.Persistence.Seed;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
@@ -100,36 +101,76 @@ builder.Services
 builder.Services.AddAuthorization();
 
 // ----------------------------------------------------
+// Forwarded Headers
+// Required when running behind Render's reverse proxy
+// ----------------------------------------------------
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor |
+        ForwardedHeaders.XForwardedProto;
+
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+// ----------------------------------------------------
 // Build App
 // ----------------------------------------------------
 
 var app = builder.Build();
+
+// ----------------------------------------------------
+// Forwarded Headers
+// Must run before HTTPS redirection
+// ----------------------------------------------------
+
+app.UseForwardedHeaders();
+
+// ----------------------------------------------------
+// Database / Identity Seeder
+// ----------------------------------------------------
 
 await IdentitySeeder.SeedAsync(app.Services);
 
 app.UseMiddleware<GlobalExceptionMiddleware>();
 
 // ----------------------------------------------------
-// Configure Middleware
+// Swagger
+// Enabled for deployed API testing
 // ----------------------------------------------------
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
+app.UseSwagger();
 
-    app.UseSwaggerUI();
-}
+app.UseSwaggerUI();
+
+// ----------------------------------------------------
+// HTTPS
+// ----------------------------------------------------
 
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
 
+// ----------------------------------------------------
+// CORS
+// ----------------------------------------------------
+
 app.UseCors("Frontend");
+
+// ----------------------------------------------------
+// Authentication & Authorization
+// ----------------------------------------------------
 
 app.UseAuthentication();
 
 app.UseAuthorization();
+
+// ----------------------------------------------------
+// Controllers
+// ----------------------------------------------------
 
 app.MapControllers();
 
