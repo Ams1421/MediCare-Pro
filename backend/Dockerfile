@@ -1,5 +1,6 @@
 # Build stage
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+
 WORKDIR /src
 
 # Copy solution and project files
@@ -11,10 +12,10 @@ COPY backend/MediCare.Infrastructure/MediCare.Infrastructure.csproj backend/Medi
 COPY backend/MediCare.Persistence/MediCare.Persistence.csproj backend/MediCare.Persistence/
 COPY backend/MediCare.Shared/MediCare.Shared.csproj backend/MediCare.Shared/
 
-# Restore
+# Restore dependencies
 RUN dotnet restore backend/MediCare.API/MediCare.API.csproj
 
-# Copy source
+# Copy source code
 COPY backend/ backend/
 
 # Publish
@@ -25,10 +26,16 @@ RUN dotnet publish backend/MediCare.API/MediCare.API.csproj \
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+
 WORKDIR /app
 
+# Copy published application
 COPY --from=build /app/publish .
 
-ENV ASPNETCORE_URLS=http://+:${PORT}
+# Render uses port 10000
+ENV ASPNETCORE_URLS=http://0.0.0.0:10000
 
+EXPOSE 10000
+
+# Start API
 ENTRYPOINT ["dotnet", "MediCare.API.dll"]
