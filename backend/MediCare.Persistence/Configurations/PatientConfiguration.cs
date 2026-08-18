@@ -75,6 +75,7 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
             .HasForeignKey(x => x.PatientId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasQueryFilter(x => !x.IsDeleted);
+        // Patient uses HARD DELETE.
+        // No HasQueryFilter here.
     }
 }

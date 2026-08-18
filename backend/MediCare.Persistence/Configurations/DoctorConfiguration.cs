@@ -57,7 +57,5 @@ public class DoctorConfiguration
             .WithOne(x => x.Doctor)
             .HasForeignKey(x => x.DoctorId)
             .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasQueryFilter(x => !x.IsDeleted);
     }
 }

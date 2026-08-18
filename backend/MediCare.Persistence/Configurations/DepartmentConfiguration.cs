@@ -31,6 +31,7 @@ public class DepartmentConfiguration
             .HasForeignKey(x => x.DepartmentId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasQueryFilter(x => !x.IsDeleted);
+        // Department uses HARD DELETE.
+        // No HasQueryFilter here.
     }
 }
