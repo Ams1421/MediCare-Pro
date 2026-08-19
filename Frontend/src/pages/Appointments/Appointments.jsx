@@ -148,8 +148,11 @@ export default function Appointments() {
   // =====================================================
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+  // Intentional initial data fetch.
+  // loadData performs asynchronous API calls and updates component state.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  loadData();
+}, [loadData]);
 
   // =====================================================
   // SEARCH

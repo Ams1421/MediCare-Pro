@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { authApi } from "../../api/authApi";
+import logo from "../../assets/logo/logo.png";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -24,7 +25,8 @@ export default function ForgotPassword() {
 
       if (!result?.succeeded) {
         throw new Error(
-          result?.message || "Unable to send password reset email.",
+          result?.message ||
+            "Unable to send password reset email.",
         );
       }
 
@@ -52,9 +54,15 @@ export default function ForgotPassword() {
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl">
+
+        {/* Logo + Header */}
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-2xl font-bold text-white">
-            +
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+            <img
+              src={logo}
+              alt="MediCare Pro Logo"
+              className="h-full w-full object-contain"
+            />
           </div>
 
           <h1 className="text-2xl font-bold text-slate-900">

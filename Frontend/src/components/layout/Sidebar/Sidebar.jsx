@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import UserProfile from "../../dashboard/UserProfile";
+import logo from "../../../assets/logo/logo.png";
 
 const menu = [
   {
@@ -58,11 +59,6 @@ const menu = [
     path: "/medicines",
   },
   {
-    name: "Reports",
-    icon: FileText,
-    path: "/reports",
-  },
-  {
     name: "Settings",
     icon: Settings,
     path: "/settings",
@@ -84,23 +80,29 @@ export default function Sidebar() {
 
       <div className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 shadow-sm md:hidden">
         {/* Logo */}
+
         <div className="flex min-w-0 items-center">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-base font-bold text-white shadow-sm">
-            M
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
+            <img
+              src={logo}
+              alt="MediCare Pro Logo"
+              className="h-full w-full object-contain"
+            />
           </div>
 
           <div className="ml-2.5 min-w-0">
             <h2 className="truncate text-sm font-bold leading-tight text-slate-800">
-              MediCare
+              MediCare Pro
             </h2>
 
             <p className="truncate text-[9px] font-medium tracking-wide text-slate-400">
-              HOSPITAL SYSTEM
+              HOSPITAL MANAGEMENT SYSTEM
             </p>
           </div>
         </div>
 
         {/* Menu Button */}
+
         <button
           type="button"
           onClick={() =>
@@ -152,22 +154,27 @@ export default function Sidebar() {
 
         <div className="flex h-20 shrink-0 items-center justify-between border-b border-slate-100 px-5">
           <div className="flex min-w-0 items-center">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-lg font-bold text-white shadow-sm">
-              M
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
+              <img
+                src={logo}
+                alt="MediCare Pro Logo"
+                className="h-full w-full object-contain"
+              />
             </div>
 
             <div className="ml-3 min-w-0">
               <h2 className="text-sm font-bold leading-tight text-slate-800">
-                MediCare
+                MediCare Pro
               </h2>
 
               <p className="mt-0.5 text-[10px] font-medium tracking-wide text-slate-400">
-                HOSPITAL SYSTEM
+                HOSPITAL MANAGEMENT SYSTEM
               </p>
             </div>
           </div>
 
           {/* Mobile Close */}
+
           <button
             type="button"
             onClick={closeMobileSidebar}

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { authApi } from "../../api/authApi";
-import bgImage from "../../assets/image.png";
+import bgImage from "../../assets/images/image.png";
+import logo from "../../assets/logo/logo.png";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -119,9 +120,13 @@ export default function Register() {
 
           <div>
             <div className="flex items-center gap-3 mb-8">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 shadow-lg">
-                <span className="text-2xl font-bold">+</span>
-              </div>
+              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 shadow-lg">
+  <img
+    src={logo}
+    alt="MediCare Pro Logo"
+    className="h-10 w-10 object-contain"
+  />
+</div>
 
               <div>
                 <h2 className="text-xl font-bold tracking-wide">

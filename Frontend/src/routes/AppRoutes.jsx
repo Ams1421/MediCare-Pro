@@ -4,7 +4,6 @@ import Dashboard from "../pages/Dashboard/Dashboard";
 import Patients from "../pages/Patients/Patients";
 import Doctors from "../pages/Doctors/Doctors";
 import Billing from "../pages/Billing/Billing";
-import Reports from "../pages/Reports/Reports";
 import Appointments from "../pages/Appointments/Appointments";
 import MedicalRecords from "../pages/MedicalRecords/MedicalRecords";
 import Departments from "../pages/Departments/Departments";
@@ -120,16 +119,6 @@ function AppRoutes() {
           element={
             <ProtectedRoute>
               <Medicines />
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Reports */}
-        <Route
-          path="/reports"
-          element={
-            <ProtectedRoute>
-              <Reports />
             </ProtectedRoute>
           }
         />
